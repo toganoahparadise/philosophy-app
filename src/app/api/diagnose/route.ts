@@ -27,8 +27,23 @@ export async function POST(request: NextRequest) {
   // リクエストボディから悩みのテキストを取り出す。
   // 今はモックなので実際にはconcernの中身を分析には使わないが、
   // 将来Claude APIに渡すプロンプトの材料になるため、型だけ先に決めておく。
-  const body = await request.json();
-  const concern: string = typeof body?.concern === "string" ? body.concern : "";
+  //
+  // request.json()はボディがJSONとして不正（空文字や壊れた形式など）だと
+  // 例外を投げる。クライアントが必ず正しいJSONを送ってくる保証はないため、
+  // ここでtry/catchして、フロントが期待するJSON形式のエラーとして返す。
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "リクエストボディの形式が正しくありません" },
+      { status: 400 }
+    );
+  }
+  const concern: string =
+    typeof (body as { concern?: unknown })?.concern === "string"
+      ? (body as { concern: string }).concern
+      : "";
 
   // 空文字の場合はエラーを返す（フロント側でも送信前にチェックする想定だが、
   // API側でも最低限のバリデーションをしておくのが安全）。
