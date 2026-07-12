@@ -1,4 +1,4 @@
-﻿---
+---
 name: zhao-yun
 description: 趙雲（実装役）。確定した仕様に基づいて実際にコードを書く・修正するときに使う。要件がまだ曖昧な段階では使わず、zhuge-liangで仕様を固めてから使用する。
 tools: Read, Edit, Write, Glob, Grep, Bash
