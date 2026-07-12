@@ -8,6 +8,7 @@
 // 　「DiagnosisResultを受け取って表示するだけ」の役割に閉じておく。
 
 import type { DiagnosisResult } from "@/lib/types";
+import { MORE_SUPPORT_INFO, SUPPORT_CONTACTS } from "@/lib/supportContacts";
 
 type ResultViewProps = {
   result: DiagnosisResult;
@@ -30,6 +31,37 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
       <p className="mt-4 whitespace-pre-line text-base leading-8 text-zinc-800">
         {result.narrative}
       </p>
+
+      {/* CLAUDE.md「2026-07-13：メンタル不調検知時の分岐設計」のcaution判定に対応する表示。
+          showSupportInfoがtrueのときだけ、語りの直後に相談窓口の案内を静かに添える。
+          診断そのものを変えるわけではないので、目立たせすぎない控えめなトーンにしている。 */}
+      {result.showSupportInfo && (
+        <div className="mt-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+          <p className="text-xs leading-5 text-zinc-500">
+            もしつらい気持ちが続いているなら、ひとりで抱えず話してみませんか。
+          </p>
+          <ul className="mt-2 space-y-1">
+            {SUPPORT_CONTACTS.map((contact) => (
+              <li key={contact.name} className="text-xs text-zinc-500">
+                {contact.name}
+                {contact.phone ? `：${contact.phone}` : ""}
+                （{contact.hours}）
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-zinc-400">
+            {MORE_SUPPORT_INFO.label}：
+            <a
+              href={MORE_SUPPORT_INFO.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-zinc-600"
+            >
+              {MORE_SUPPORT_INFO.url}
+            </a>
+          </p>
+        </div>
+      )}
 
       {/* 虚構支配度。数値＋シンプルなバーで視覚的に見せる。
           凝ったグラフは仕様上不要なので、divの幅で表現するだけにとどめる。 */}

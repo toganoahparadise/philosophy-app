@@ -8,13 +8,16 @@
 
 import { useState } from "react";
 import ResultView from "@/components/ResultView";
-import type { DiagnosisResult } from "@/lib/types";
+import CrisisView from "@/components/CrisisView";
+import type { DiagnosisResult, DiagnoseApiResponse } from "@/lib/types";
 
-// 画面には常にこの3つの状態のうちどれか一つだけが表示される。
+// 画面には常にこの4つの状態のうちどれか一つだけが表示される。
 // CLAUDE.mdの設計判断（2026-07-13）どおり、ページ遷移はせず
 // 同一ページ内で表示を出し分けることで、待機演出から結果までを
 // 一続きの体験として見せる。
-type Phase = "input" | "analyzing" | "result";
+// "crisis" は、CLAUDE.md「2026-07-13：メンタル不調検知時の分岐設計」で追加された
+// 第4のフェーズ。希死念慮など深刻な兆候が疑われる入力のときだけこのフェーズになる。
+type Phase = "input" | "analyzing" | "result" | "crisis";
 
 export default function Home() {
   // 今どのフェーズにいるか。useStateで管理し、値が変わるたびに再描画される。
@@ -53,7 +56,18 @@ export default function Home() {
         throw new Error("診断に失敗しました");
       }
 
-      const data: DiagnosisResult = await response.json();
+      // レスポンスは判別可能ユニオン（DiagnosisResult | CrisisResult）。
+      // data.status で分岐することで、TypeScriptがブロックごとに
+      // 中身の型を自動的に絞り込んでくれる（ナローイングについては
+      // src/lib/types.ts のコメントを参照）。
+      const data: DiagnoseApiResponse = await response.json();
+
+      if (data.status === "crisis") {
+        // 危機時は診断結果を一切保持せず、専用フェーズに切り替えるだけにする。
+        setPhase("crisis");
+        return;
+      }
+
       setResult(data);
       setPhase("result");
     } catch (error) {
@@ -127,6 +141,14 @@ export default function Home() {
       {phase === "result" && result && (
         <div className="mt-10 flex w-full justify-center">
           <ResultView result={result} onReset={handleReset} />
+        </div>
+      )}
+
+      {/* 危機フェーズ：CrisisViewに表示を任せる。
+          診断結果（result）は使わず、完全固定文と相談窓口だけを表示する。 */}
+      {phase === "crisis" && (
+        <div className="mt-10 flex w-full justify-center">
+          <CrisisView onReset={handleReset} />
         </div>
       )}
     </div>

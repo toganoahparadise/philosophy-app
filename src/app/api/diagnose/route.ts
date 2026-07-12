@@ -13,7 +13,7 @@
 // 　閉じ込める。APIキーやDB接続情報をブラウザに渡さないための必須の分離。
 
 import { NextRequest, NextResponse } from "next/server";
-import type { DiagnosisResult } from "@/lib/types";
+import type { DiagnoseApiResponse, DiagnosisResult, CrisisResult } from "@/lib/types";
 
 // 指定ミリ秒だけ処理を止めるヘルパー。
 // 実際のClaude APIは応答に数秒かかることが多いため、
@@ -57,6 +57,23 @@ export async function POST(request: NextRequest) {
   // AI応答の待ち時間を模した人工的な遅延（2〜3秒）。
   await sleep(2000 + Math.random() * 1000);
 
+  // ここから下は、CLAUDE.md「2026-07-13：メンタル不調検知時の分岐設計」の
+  // フロント分岐（入力→crisis/caution/通常の3パターンで正しく表示が切り替わるか）を
+  // 動作確認するための合言葉判定。
+  // 実際の判定はClaude API実装フェーズで、プロンプトによる
+  // 「安全判定セクション→診断生成セクション」の三段階判定（crisis/caution/通常）に
+  // 置き換える。今はまだAI本体を呼んでいないため、文字列に含まれる合言葉で代用している。
+  if (concern.includes("crisisテスト")) {
+    // crisis判定：診断フィールドを一切持たない薄いレスポンスを返す。
+    // CLAUDE.mdの方針どおり、危機時の入力はSupabaseにも保存しない
+    // （このモックではまだSupabase保存自体を実装していないが、
+    // 将来実装する際もこの分岐の中では保存処理を呼ばないようにする）。
+    const crisisResult: CrisisResult = { status: "crisis" };
+    return NextResponse.json<DiagnoseApiResponse>(crisisResult);
+  }
+
+  const isCautionTest = concern.includes("cautionテスト");
+
   // 固定のモックデータ。
   // 「同期が昇進して、自分だけ取り残されている気がする」といった
   // 承認欲求・比較競争がテーマの悩みを想定したサンプル。
@@ -64,6 +81,9 @@ export async function POST(request: NextRequest) {
   // （欲求の指摘→虚構の指摘と%→思想家の共鳴→向き合うべき現実→解放への提案）
   // に沿って組み立てている。
   const mockResult: DiagnosisResult = {
+    status: "diagnosis",
+    // cautionテストの合言葉が含まれる場合だけ、窓口情報を語りの後に添えるフラグを立てる。
+    showSupportInfo: isCautionTest,
     id: "mock-result-id",
     philosopher: "エピクテトス（ストア派）",
     philosopherComment:
@@ -91,5 +111,5 @@ export async function POST(request: NextRequest) {
 もしよければ、一度評価という虚構から離れてみてください。身体を動かす時間や、肩書き抜きで話せる相手との対話を増やすことで、比較の外側にある実感が、少しずつあなたを焦りから解放してくれるはずです。`,
   };
 
-  return NextResponse.json(mockResult);
+  return NextResponse.json<DiagnoseApiResponse>(mockResult);
 }
