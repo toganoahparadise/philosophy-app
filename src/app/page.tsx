@@ -26,7 +26,7 @@ export default function Home() {
   // textareaに入力中の悩みのテキスト
   const [concern, setConcern] = useState("");
 
-  // API Routeから返ってきた診断結果。まだ結果が無いのでnullで初期化する。
+  // API Routeから返ってきた語りかけの結果。まだ結果が無いのでnullで初期化する。
   const [result, setResult] = useState<DiagnosisResult | null>(null);
 
   // 通信エラーが起きたときのメッセージ。無ければnull。
@@ -53,7 +53,7 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        throw new Error("診断に失敗しました");
+        throw new Error("語りかけの取得に失敗しました");
       }
 
       // レスポンスは判別可能ユニオン（DiagnosisResult | CrisisResult）。
@@ -63,7 +63,7 @@ export default function Home() {
       const data: DiagnoseApiResponse = await response.json();
 
       if (data.status === "crisis") {
-        // 危機時は診断結果を一切保持せず、専用フェーズに切り替えるだけにする。
+        // 危機時は語りかけの結果を一切保持せず、専用フェーズに切り替えるだけにする。
         setPhase("crisis");
         return;
       }
@@ -74,13 +74,13 @@ export default function Home() {
       // 通信エラー時は入力フェーズに戻し、簡単なメッセージを表示する
       console.error(error);
       setErrorMessage(
-        "診断中にエラーが発生しました。もう一度お試しください。"
+        "エラーが発生しました。もう一度お試しください。"
       );
       setPhase("input");
     }
   }
 
-  // 「もう一度診断する」ボタンが押されたときの処理。
+  // 「もう一度、門を叩く」ボタンが押されたときの処理。
   // 入力内容・結果をリセットして最初のフェーズに戻す。
   function handleReset() {
     setConcern("");
@@ -91,12 +91,13 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 py-16 text-center">
-      {/* タイトルと説明文は、どのフェーズでも共通で表示する */}
+      {/* タイトルと説明文は、どのフェーズでも共通で表示する。
+          アプリ名「無門に至る門」は禅の公案集『無門関』の「大道無門」に由来する（CLAUDE.md参照）。 */}
       <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-        哲学診断
+        無門に至る門
       </h1>
       <p className="mt-4 max-w-md text-base leading-7 text-zinc-600 sm:text-lg">
-        悩みを入力すると、哲学者の視点からあなたの悩みの背景を映し出します。
+        悩みを入力すると、一人の哲学者があなたに語りかけます。
       </p>
 
       {/* 入力フェーズ：自由記述のtextarea一つだけを置く。
@@ -121,7 +122,7 @@ export default function Home() {
             disabled={!concern.trim()}
             className="mt-4 w-full rounded-md bg-zinc-900 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:bg-zinc-300"
           >
-            診断する
+            門を叩く
           </button>
         </div>
       )}
@@ -145,7 +146,7 @@ export default function Home() {
       )}
 
       {/* 危機フェーズ：CrisisViewに表示を任せる。
-          診断結果（result）は使わず、完全固定文と相談窓口だけを表示する。 */}
+          語りかけの結果（result）は使わず、完全固定文と相談窓口だけを表示する。 */}
       {phase === "crisis" && (
         <div className="mt-10 flex w-full justify-center">
           <CrisisView onReset={handleReset} />

@@ -1,12 +1,24 @@
-// 診断結果に関する型定義をここに集約する。
+// 悩みへの語りかけ結果に関する型定義をここに集約する。
 // フロント（page.tsx / ResultView.tsx）とAPI Route（api/diagnose/route.ts）の
 // 両方から同じ型をimportすることで、「AIから返ってくるJSONの形」を
 // コード上の“契約”として固定する。将来Claude APIの実応答に差し替えても、
 // この型さえ守れば表示側の実装は変えずに済む。
+//
+// JSON契約の正はPROMPT_DESIGN.md §8（2026-07-13、ユーザー判断）。
+//
+// 【命名についての注記】
+// 　CLAUDE.md「2026-07-13：『無門に至る門』への転換」の設計判断により、
+// 　ユーザーの目に触れるUI・語りの上ではこのアプリは「診断」という言葉を使わない
+// 　（測定ではなく「一人の哲学者の語りかけ」として提示するため）。
+// 　一方で、コード内部の識別子（DiagnosisResult、api/diagnose、status:"diagnosis"など）は
+// 　あえてリネームせず据え置いている。全域リネームは学習コストとgit履歴ノイズに見合わないため。
+// 　つまり「コードの中では diagnosis という語を使うが、UI・語りの上では『診断』と呼ばない」。
+
+import type { DeconstructionLayer } from "@/lib/philosophers";
 
 // 虚構支配度のカテゴリ別内訳。
-// CLAUDE.mdの「機能フロー」に挙げられている代表的な虚構（お金・肩書き・SNS・法律や国家）を
-// 数値（0〜100の目安）で表す。
+// PROMPT_DESIGN.md §3・§8で定義されているカテゴリをそのまま反映している。
+// キーはキャメルケースで統一する（lawNation。旧law_nationのようなスネークケースは廃止）。
 export type IllusionBreakdown = {
   /** お金にまつわる執着・不安の度合い */
   money: number;
@@ -15,11 +27,11 @@ export type IllusionBreakdown = {
   /** SNS・他者からの見え方にまつわる度合い */
   sns: number;
   /** 法律・国家・制度といった大きな枠組みにまつわる度合い */
-  law_nation: number;
+  lawNation: number;
 };
 
-// 診断結果全体の型。
-// CLAUDE.mdの「機能フロー」2.（AI分析）で定義されているフィールドをそのまま反映している。
+// 語りかけ結果全体の型。
+// PROMPT_DESIGN.md §8のJSON契約に合わせたフィールド構成。
 //
 // statusフィールドについて：
 // 　このフィールドの値が "diagnosis" 固定であることを型に明示することで、
@@ -37,11 +49,13 @@ export type DiagnosisResult = {
   // 今回はモックAPIのため固定値を返すが、型としては先に用意しておく。
   id: string;
 
-  // 悩みに最も近い思想を持つ思想家・思想（参照リストから選ばれる想定）
-  philosopher: string;
-
-  // 「〇〇も同じような悩みを持っていました。△△という視点で答えを出しています」という共鳴コメント
-  philosopherComment: string;
+  // CLAUDE.md「2026-07-13：メンタル不調検知時の分岐設計」のcaution判定に対応するフラグ。
+  // trueの場合、語り（narrativeなど）はそのまま表示しつつ、
+  // ResultView側で語りの後に相談窓口の案内を静かに添える。
+  // 語りの内容自体はcaution/通常で構成が変わらないため、独立したフィールドとして表現している
+  // （PROMPT_DESIGN.md §6のとおり、caution時は語り口自体を最も穏やかにする指示をAIに与えるが、
+  // 　フィールド構成としては1つのフラグで十分表現できる）。
+  isCaution: boolean;
 
   // 悩みの背景にある欲求（承認欲求、比較・競争心、安定への執着など）
   underlyingDesire: string;
@@ -52,29 +66,30 @@ export type DiagnosisResult = {
   // 虚構支配度の総合スコア（0〜100）
   illusionPercentage: number;
 
-  // カテゴリ別内訳
+  // カテゴリ別内訳。UIに表示する（PROMPT_DESIGN.md §10の決定事項）。
   illusionBreakdown: IllusionBreakdown;
 
-  // 虚構度が高い場合の、実体を伴う生活への提案
-  suggestion: string;
+  // 「六つの解体」（PROMPT_DESIGN.md §2）のうち、効いている層の番号配列。
+  // 内部データのみで、UIには表示しない（PROMPT_DESIGN.md §10の決定事項）。
+  deconstructionLayers: DeconstructionLayer[];
+
+  // 悩みに最も近い思想を持つ思想家のid（src/lib/philosophers.ts の参照リストから選ばれる）。
+  // 表示側（ResultView）ではこのidを getPhilosopherById() に渡して、
+  // 名前・学派などの表示用情報を引く。
+  philosopherId: string;
 
   // 上記すべてを一つの語りとしてまとめた自然文。
-  // 画面表示の主役はこのnarrativeであり、他のフィールドは
-  // 将来的な構造化表示・分析用のデータという位置づけ。
+  // 画面表示の主役はこのnarrativeであり、思想家の共鳴コメントや
+  // 実体を伴う生活への提案（旧philosopherComment・旧suggestion）もここに吸収されている。
+  // 他のフィールドは、将来的な構造化表示・分析用のデータという位置づけ。
   narrative: string;
-
-  // CLAUDE.md「2026-07-13：メンタル不調検知時の分岐設計」のcaution判定に対応するフラグ。
-  // trueの場合、診断内容（narrativeなど）はそのまま表示しつつ、
-  // ResultView側で語りの後に相談窓口の案内を静かに添える。
-  // 診断結果そのものはcaution/通常で変わらないため、独立したフィールドとして表現している。
-  showSupportInfo: boolean;
 };
 
 // 危機時（crisis）のレスポンス型。
 // CLAUDE.mdの方針どおり、「危機時は診断を生成しない」ことを型レベルで保証するため、
 // DiagnosisResultのフィールドを一切持たない薄い型にしている。
 // もしisCrisis: booleanのようなフラグ1つで表現してしまうと、
-// 「isCrisis: trueなのにphilosopherも入っている」といった矛盾した値を
+// 「isCrisis: trueなのにphilosopherIdも入っている」といった矛盾した値を
 // 型が防げなくなってしまう。statusで型ごと分けることでその矛盾を構造的に防いでいる。
 export type CrisisResult = {
   status: "crisis";

@@ -22,7 +22,7 @@ export default function CrisisView({ onReset }: CrisisViewProps) {
     <div className="w-full max-w-md text-left">
       {/* 完全固定文のメッセージ。診断結果やAIが生成した文章は一切含まない。 */}
       <p className="text-base leading-8 text-zinc-800">
-        あなたの安全を大切にしてほしいです。診断よりも、まずそのことを伝えたくて、ここに窓口を用意しました。ひとりで抱えず、下の窓口で話してみてください。
+        あなたの安全を大切にしてほしいです。まずそのことを伝えたくて、ここに窓口を用意しました。ひとりで抱えず、下の窓口で話してみてください。
       </p>
 
       {/* 相談窓口の一覧。SUPPORT_CONTACTSはsrc/lib/supportContacts.tsで固定管理しているデータ。 */}
