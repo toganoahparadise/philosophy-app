@@ -9,6 +9,7 @@
 import { useState } from "react";
 import ResultView from "@/components/ResultView";
 import CrisisView from "@/components/CrisisView";
+import GateScene from "@/components/GateScene";
 import type { DiagnosisResult, DiagnoseApiResponse } from "@/lib/types";
 
 // 画面には常にこの4つの状態のうちどれか一つだけが表示される。
@@ -90,13 +91,27 @@ export default function Home() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 px-6 py-16 text-center">
+    // relative + overflow-hidden：GateSceneが絶対配置(inset-0)で全体を覆う背景なので、
+    // この要素を「基準となる箱」にしておく（そうしないと画面全体や別の位置基準に
+    // 対して配置されてしまう）。bg-zinc-50は、crisisフェーズなどGateSceneを
+    // 描画しないときのフォールバック背景色として引き続き機能する。
+    // isolate：GateSceneの子は負のz-index（-z-10）で文字より奥に沈めているため、
+    // この要素自身でスタッキングコンテキストを作り、負のz-indexの比較基準を
+    // ここに固定する（親の背景色より奥に潜ってしまうCSSの落とし穴への対策）。
+    <div className="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden bg-zinc-50 px-6 py-16 text-center">
+      {/* 門の背景演出：危機フェーズ(crisis)では意図的に描画しない。
+          依頼メモの方針どおり、門が開いて老人が現れる劇的な演出はcrisis画面に
+          持ち込まず、安全側の簡素な表示（既存のbg-zinc-50のまま）に倒す。 */}
+      {phase !== "crisis" && <GateScene phase={phase} />}
+
       {/* タイトルと説明文は、どのフェーズでも共通で表示する。
-          アプリ名「無門に至る門」は禅の公案集『無門関』の「大道無門」に由来する（CLAUDE.md参照）。 */}
-      <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+          アプリ名「無門に至る門」は禅の公案集『無門関』の「大道無門」に由来する（CLAUDE.md参照）。
+          GateSceneの門の画像（石の亀裂・苔など）が背後に来ても文字が読めるよう、
+          白いにじみ（text-shadow）を薄く添えて可読性を確保している。 */}
+      <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 [text-shadow:0_0_12px_rgba(255,255,255,0.8)] sm:text-4xl">
         無門に至る門
       </h1>
-      <p className="mt-4 max-w-md text-base leading-7 text-zinc-600 sm:text-lg">
+      <p className="mt-4 max-w-md text-base leading-7 text-zinc-600 [text-shadow:0_0_10px_rgba(255,255,255,0.8)] sm:text-lg">
         悩みを入力すると、一人の哲学者があなたに語りかけます。
       </p>
 
@@ -109,7 +124,9 @@ export default function Home() {
             onChange={(event) => setConcern(event.target.value)}
             placeholder="同期が昇進して、自分だけ取り残されている気がして眠れない"
             rows={5}
-            className="w-full resize-none rounded-md border border-zinc-300 bg-white p-4 text-sm text-zinc-800 shadow-sm focus:border-zinc-500 focus:outline-none"
+            // stone-tablet：石板風の質感（globals.css参照）。可読性最優先のため
+            // ノイズはごく薄く、文字色(text-zinc-800)とのコントラストは十分に確保している。
+            className="stone-tablet w-full resize-none rounded-md border border-zinc-400/40 p-4 text-sm text-zinc-800 focus:border-zinc-500 focus:outline-none"
           />
 
           {errorMessage && (
@@ -131,7 +148,7 @@ export default function Home() {
           animate-pulseはTailwind標準のクラスで、要素がゆっくり明滅する演出になる。 */}
       {phase === "analyzing" && (
         <div className="mt-16 animate-pulse text-zinc-600">
-          <p className="text-base leading-7 sm:text-lg">
+          <p className="text-base leading-7 [text-shadow:0_0_10px_rgba(255,255,255,0.8)] sm:text-lg">
             あなたの悩みに、思想家たちが耳を傾けています…
           </p>
         </div>

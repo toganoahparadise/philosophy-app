@@ -24,3 +24,30 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/*
+ * 石板風の背景（入力欄用）。
+ *
+ * なぜ画像ではなくCSSだけで作るのか：
+ * 　入力欄の背景は「均一なグレーベージュ＋ごく薄いノイズ」という
+ * 　単純な質感で十分であり、わざわざ画像ファイルを増やすと読み込みが増えるだけ。
+ * 　SVGのfeTurbulence（ランダムなノイズを生成するフィルタ）をCSSのbackground-imageに
+ * 　data URI（画像ファイルの中身を直接文字列として埋め込む方法）として渡すことで、
+ * 　画像ファイルを1つも追加せずに石のような細かい粒立ちを表現できる。
+ *
+ * 可読性最優先の方針（依頼メモ参照）のため、ノイズの主張は極めて弱くする：
+ * 　feColorMatrixの最後の数値（0.04）がノイズの不透明度そのもの。
+ * 　0.04＝4%程度なので、文字の可読性にはほぼ影響しない。
+ */
+.stone-tablet {
+  background-color: #ded6c8; /* 均一なグレーベージュ */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  /* 外側にうっすら影、内側に彫り込んだような陰影をつけて「石板」らしさを出す。
+     Tailwindのshadowユーティリティと二重にならないよう、ここで両方まとめて指定する。 */
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.08),
+    inset 0 1px 3px rgba(0, 0, 0, 0.15),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.35);
+}

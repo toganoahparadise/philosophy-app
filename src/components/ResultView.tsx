@@ -27,7 +27,11 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
   const philosopher = getPhilosopherById(result.philosopherId);
 
   return (
-    <div className="w-full max-w-xl text-left">
+    // bg-white/85 backdrop-blur-sm：門が開いた奥の空間・老人のシルエット（GateScene）を
+    // 背景に語りの文章を重ねて表示するため、板のような半透明の下地を敷いて可読性を確保する。
+    // 完全な不透明にしないのは、背景の演出が透けて見えることで「その場で語りかけられている」
+    // 一体感を残すため。
+    <div className="w-full max-w-xl rounded-2xl bg-white/85 p-6 text-left shadow-sm backdrop-blur-sm sm:p-8">
       {/* 思想家名。誰の視点からの語りかけなのかを最初に示す */}
       <p className="text-sm font-medium tracking-wide text-zinc-500">
         {philosopher

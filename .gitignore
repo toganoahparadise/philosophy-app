@@ -24,6 +24,10 @@
 .DS_Store
 *.pem
 
+# 画像の原本（ウォーターマーク入り・大容量16MB）。git履歴に残さない。
+# 公開用の加工済みWebPは public/images/ にコミットする（scripts/process-gate-images.mjs 参照）
+/assets/source-images/
+
 # debug
 npm-debug.log*
 yarn-debug.log*
