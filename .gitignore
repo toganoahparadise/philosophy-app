@@ -36,6 +36,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ただし.env.exampleは秘密情報を含まない雛形ファイルなので、コミット対象にする
+!.env.example
 
 # vercel
 .vercel

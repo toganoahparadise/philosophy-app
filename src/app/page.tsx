@@ -10,7 +10,37 @@ import { useState } from "react";
 import ResultView from "@/components/ResultView";
 import CrisisView from "@/components/CrisisView";
 import GateScene from "@/components/GateScene";
-import type { DiagnosisResult, DiagnoseApiResponse } from "@/lib/types";
+import type {
+  DiagnosisResult,
+  DiagnoseApiResponse,
+  DiagnoseErrorResponse,
+} from "@/lib/types";
+
+// api/diagnoseがエラー時に返すcodeごとの文言。
+// 世界観（門の比喩）に沿った表現にすることで、通信エラーの場面でも
+// 「診断」という無機質な言葉が出ないようにしている（zhuge-liangの指示）。
+// invalid_requestだけはAPIのerror文言をそのまま表示する
+// （入力側の問題を具体的に伝える必要があるため）。
+function messageForErrorCode(body: DiagnoseErrorResponse | null): string {
+  if (!body) {
+    // ボディがJSONとして読めなかった場合のフォールバック
+    return "門の向こうで何かが起きたようです。もう一度お試しください。";
+  }
+
+  switch (body.code) {
+    case "limit_reached":
+      return "今日はもう、門は開かないようです。また明日、訪ねてきてください。";
+    case "rate_limited":
+      return "今は門の前が混み合っているようです。少し時間を置いて、もう一度叩いてみてください。";
+    case "timeout":
+      return "奥からの声が届く前に、霧が濃くなってしまいました。もう一度叩いてみてください。";
+    case "invalid_request":
+      return body.error;
+    case "upstream_error":
+    default:
+      return "門の向こうで何かが起きたようです。もう一度お試しください。";
+  }
+}
 
 // 画面には常にこの4つの状態のうちどれか一つだけが表示される。
 // CLAUDE.mdの設計判断（2026-07-13）どおり、ページ遷移はせず
@@ -54,7 +84,18 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        throw new Error("語りかけの取得に失敗しました");
+        // エラー時のボディは { error, code } の形（src/lib/types.ts参照）。
+        // ボディがJSONとして読めない可能性もゼロではないため、
+        // ここでも念のためtry/catchして、読めなくても画面が落ちないようにする。
+        let errorBody: DiagnoseErrorResponse | null = null;
+        try {
+          errorBody = await response.json();
+        } catch {
+          errorBody = null;
+        }
+        setErrorMessage(messageForErrorCode(errorBody));
+        setPhase("input");
+        return;
       }
 
       // レスポンスは判別可能ユニオン（DiagnosisResult | CrisisResult）。
@@ -72,10 +113,10 @@ export default function Home() {
       setResult(data);
       setPhase("result");
     } catch (error) {
-      // 通信エラー時は入力フェーズに戻し、簡単なメッセージを表示する
+      // fetch自体が失敗した場合（ネットワーク断など）のフォールバック
       console.error(error);
       setErrorMessage(
-        "エラーが発生しました。もう一度お試しください。"
+        "門の向こうで何かが起きたようです。もう一度お試しください。"
       );
       setPhase("input");
     }

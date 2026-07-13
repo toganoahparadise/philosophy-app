@@ -46,8 +46,10 @@ export type DiagnosisResult = {
   status: "diagnosis";
 
   // Supabase保存レコードのID（将来 /result/[id] 共有ページを作る際の布石）。
-  // 今回はモックAPIのため固定値を返すが、型としては先に用意しておく。
-  id: string;
+  // 「保存失敗時も語りかけ自体は返す」という設計（CLAUDE.md参照）のため、
+  // 保存に失敗した場合はnullになりうる。呼び出し側（ResultView等）は
+  // idがnullの可能性を型で意識させられる。
+  id: string | null;
 
   // CLAUDE.md「2026-07-13：メンタル不調検知時の分岐設計」のcaution判定に対応するフラグ。
   // trueの場合、語り（narrativeなど）はそのまま表示しつつ、
@@ -99,3 +101,25 @@ export type CrisisResult = {
 // フロント側（page.tsx）はこの型を受け取り、
 // data.status で分岐することでどちらの中身かをTypeScriptに絞り込ませる。
 export type DiagnoseApiResponse = DiagnosisResult | CrisisResult;
+
+// api/diagnose がエラー時に返すレスポンスのcodeの種類。
+// フロント（page.tsx）はこのcodeで文言を出し分けるため、
+// フロントとAPI Routeの両方からこの型をimportして使う。
+//
+// - invalid_request：リクエストボディの形式不正・concern空・文字数超過など
+// - limit_reached：1日あたりの利用回数上限（5回）に達した
+// - rate_limited：Anthropic API側のレート制限に引っかかった
+// - timeout：Anthropic APIへの接続がタイムアウトした
+// - upstream_error：上記以外のAnthropic API側のエラー、またはSupabase接続不可などのサーバー内部エラー
+export type DiagnoseErrorCode =
+  | "invalid_request"
+  | "limit_reached"
+  | "rate_limited"
+  | "timeout"
+  | "upstream_error";
+
+// api/diagnose がエラー時に返すレスポンス全体の型。
+export type DiagnoseErrorResponse = {
+  error: string;
+  code: DiagnoseErrorCode;
+};
