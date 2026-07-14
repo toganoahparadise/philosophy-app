@@ -45,7 +45,15 @@ export default function GateScene({ phase }: GateSceneProps) {
     // スクリーンリーダーには読み上げさせない（実際の内容はh1やResultViewの文章が担う）。
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-zinc-200"
+      // fixed inset-0（CLAUDE.md「2026-07-14：結果画面のデザイン見直し」）：
+      // 以前はabsolute inset-0だったが、これだと「一番上の position:relative な祖先要素
+      // （page.tsxのルートdiv）」を基準にした絶対配置になり、結果フェーズで
+      // ページの高さが伸びてスクロールが発生すると、この背景ごと一緒にスクロールして
+      // 流れてしまっていた。fixedにすることでビューポート（画面そのもの）を基準にした
+      // 配置になり、スクロールしても老人や門の背景がその場に留まり続ける
+      // （霧の中にずっと立ち続けている、という演出の狙いに合う）。
+      // z-indexの前後関係はabsoluteのときと変わらず -z-10（本文より奥）のままでよい。
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-zinc-200"
     >
       {/* 一番奥のレイヤー：門の向こう側の空間。
           常にDOM上には置いておき、opacityだけで見え隠れさせる
@@ -64,9 +72,15 @@ export default function GateScene({ phase }: GateSceneProps) {
         />
       </div>
 
-      {/* 老人のシルエット。奥の空間より手前・門の扉より奥に置く。 */}
+      {/* 老人のシルエット。奥の空間より手前・門の扉より奥に置く。
+          CLAUDE.md「2026-07-14：結果画面のデザイン見直し」により、結果カードが
+          老人を覆わない配置に変わった（page.tsx側の余白調整）ことで、常に姿が
+          見え続けるようになった。そのぶん存在感を少し上げるため、コントラストと
+          明度をわずかに強めるCSSフィルタを加えている。数値は霧の雰囲気を壊さない
+          範囲でごく控えめに（contrast 1.1＝10%増、brightness 0.95＝5%減で
+          輪郭はくっきり・全体はやや暗く、というシルエットらしい見え方に寄せている）。 */}
       <div
-        className={`absolute inset-0 transition-opacity duration-[2000ms] ease-in-out motion-reduce:transition-none ${
+        className={`absolute inset-0 transition-opacity duration-[2000ms] ease-in-out motion-reduce:transition-none [filter:contrast(1.1)_brightness(0.95)] ${
           showElder ? "opacity-100" : "opacity-0"
         }`}
       >

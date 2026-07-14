@@ -10,6 +10,11 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* 「声＝しっぽり明朝」用のフォントトークン（CLAUDE.md 2026-07-14の設計判断）。
+     layout.tsxのnext/font/googleが公開する --font-shippori 変数をここでTailwindの
+     デザイントークンに登録することで、コンポーネント側で className="font-mincho" と
+     書くだけで明朝体を当てられるようになる。 */
+  --font-mincho: var(--font-shippori);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,7 +27,12 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* font-familyをここで指定しない理由（CLAUDE.md 2026-07-14の設計判断）：
+     以前はここに `Arial, Helvetica, sans-serif` を直接指定していたが、これは
+     layout.tsxで読み込んでいるGeist（ゴシック体）をせっかく設定しても上書きしてしまう
+     実質的な設定ミスだった。Tailwindのpreflight（初期化スタイル）が
+     html要素に対して `--font-sans`（=Geist）をデフォルトのfont-familyとして
+     自動的に適用してくれるため、ここでは何も指定しない方が正しい。 */
 }
 
 /*
@@ -50,4 +60,35 @@ body {
     0 1px 3px rgba(0, 0, 0, 0.08),
     inset 0 1px 3px rgba(0, 0, 0, 0.15),
     inset 0 -1px 2px rgba(255, 255, 255, 0.35);
+}
+
+/*
+ * 日本語の折り返し最適化ユーティリティ（CLAUDE.md「2026-07-14：結果画面のデザイン見直し」）。
+ *
+ * なぜCSSだけで対処するのか：
+ * 　BudouX等の「文節区切りライブラリ」を導入すれば折り返し精度はさらに上がるが、
+ * 　JSバンドルが増え、学習用プロジェクトの複雑さに見合わない。まずはブラウザ標準の
+ * 　CSSプロパティ（text-wrap / word-break / line-break）だけで様子を見る。
+ *
+ * word-break: auto-phrase と line-break: strict は比較的新しいCSS仕様のため、
+ * 対応していないブラウザでは単にそのプロパティが無視されるだけで、
+ * レイアウトが崩れたりエラーになったりはしない（プログレッシブエンハンスメント。
+ * 「対応ブラウザでは少し綺麗になる」程度の位置づけ）。
+ */
+
+/* 見出し・短い一文（アプリタイトル、リード文、「この門もまた、幻である。」等）向け。
+   text-wrap: balance は行の長さのバランスを取り、最後の行だけ極端に短くなるのを防ぐ。
+   word-break: auto-phrase は日本語の文節（意味のまとまり）単位で折り返す。 */
+.wrap-phrase {
+  text-wrap: balance;
+  word-break: auto-phrase;
+}
+
+/* 語り本文（narrativeなどの長文）向け。
+   text-wrap: pretty は段落全体の読みやすさを優先した折り返しを行う
+   （balanceより長い文章向け）。line-break: strict は句読点・記号の
+   位置に関する禁則処理（行頭に「。」「、」が来ない等）をより厳格にする。 */
+.wrap-body {
+  text-wrap: pretty;
+  line-break: strict;
 }

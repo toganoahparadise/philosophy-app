@@ -27,13 +27,25 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
   const philosopher = getPhilosopherById(result.philosopherId);
 
   return (
-    // bg-white/85 backdrop-blur-sm：門が開いた奥の空間・老人のシルエット（GateScene）を
-    // 背景に語りの文章を重ねて表示するため、板のような半透明の下地を敷いて可読性を確保する。
-    // 完全な不透明にしないのは、背景の演出が透けて見えることで「その場で語りかけられている」
-    // 一体感を残すため。
-    <div className="w-full max-w-xl rounded-2xl bg-white/85 p-6 text-left shadow-sm backdrop-blur-sm sm:p-8">
-      {/* 思想家名。誰の視点からの語りかけなのかを最初に示す */}
-      <p className="text-sm font-medium tracking-wide text-zinc-500">
+    // bg-white/70 backdrop-blur-md：CLAUDE.md「2026-07-14：結果画面のデザイン見直し」の決定により、
+    // 以前の bg-white/85 backdrop-blur-sm から透過度を上げた。ただし老人のシルエットが見える主因は
+    // 透過度そのものではなく「カードの配置が老人のちょうど真上に来ていたこと」だったため、
+    // 本命の対策はカード開始位置を下げること（page.tsx側でmt-[42vh]相当を指定）であり、
+    // ここでの透過強化はあくまで補助的な調整。
+    // 　カード上端に透明→白のグラデーションを重ねるのは、GateSceneの背景とカードの境界を
+    // 　ぱきっとした直線ではなく滲むように見せ、「奥の空間から語りが立ち上がってくる」印象を出すため。
+    <div className="relative w-full max-w-xl overflow-hidden rounded-2xl bg-white/70 p-6 text-left shadow-sm backdrop-blur-md sm:p-8">
+      {/* カード上端のグラデーション。pointer-events-noneでクリック等の操作を妨げないようにする。
+          absoluteで独立させているのでカード内のスクロールやレイアウトには影響しない。 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/80 to-transparent"
+      />
+
+      {/* 思想家名。誰の視点からの語りかけなのかを最初に示す。
+          wrap-phrase：短い一文なので、行のバランスを取りつつ文節単位で折り返す
+          （globals.css参照。対応ブラウザのみ効果があるプログレッシブエンハンスメント）。 */}
+      <p className="wrap-phrase text-sm font-medium tracking-wide text-zinc-600">
         {philosopher
           ? `${philosopher.name}（${philosopher.school}）の視点から`
           : "ある哲学者の視点から"}
@@ -42,8 +54,14 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
       {/* narrativeが表示の主役。段落ごとに改行されているので、
           whitespace-pre-line で改行をそのまま画面に反映させる。
           思想家の共鳴コメントや解放への示唆（旧philosopherComment・旧suggestion）も
-          このnarrativeの中に一つの語りとして吸収されている。 */}
-      <p className="mt-4 whitespace-pre-line text-base leading-8 text-zinc-800">
+          このnarrativeの中に一つの語りとして吸収されている。
+          font-mincho：「声＝しっぽり明朝」（CLAUDE.md参照）。ここが哲学者の語りそのものにあたるため、
+          道具（ボタン等）と区別してしっぽり明朝を当てる。
+          font-medium：「本文はMediumウェイト（500）で表示する」という決定を明示する
+          （司馬懿レビュー対応。指定なしだとブラウザのウェイト解決任せになり、
+          読み込みウェイト構成を将来変えたときに意図せず細く/太くなりうる）。
+          wrap-body：長文向けの折り返し調整（globals.css参照）。 */}
+      <p className="font-mincho wrap-body mt-4 whitespace-pre-line text-base font-medium leading-8 text-zinc-800">
         {result.narrative}
       </p>
 
@@ -58,8 +76,11 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
 
         {/* カテゴリ別内訳（PROMPT_DESIGN.md §10：UIに表示する対象）。
             deconstructionLayers（六つの解体のどれが効いているか）は内部データのみのため、
-            ここでは表示しない。 */}
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+            ここでは表示しない。
+            text-zinc-500→600：CLAUDE.md「2026-07-14」の決定により、カード背景を
+            bg-white/70まで透過させた分、薄い文字色のままだと背景が透けて読みにくくなるため
+            一段濃くしてコントラストを補っている。 */}
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
           <span>お金 {result.illusionBreakdown.money}%</span>
           <span>肩書き {result.illusionBreakdown.socialStatus}%</span>
           <span>SNS {result.illusionBreakdown.sns}%</span>
@@ -67,8 +88,9 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
         </div>
 
         {/* CLAUDE.mdの安全面の配慮：この数字が厳密な測定ではないことを必ず明記する。
-            「診断」という言葉は使わず、語りかけの世界観に沿った表現にする。 */}
-        <p className="mt-3 text-xs leading-5 text-zinc-400">
+            「診断」という言葉は使わず、語りかけの世界観に沿った表現にする。
+            text-zinc-400→500：上記と同じ理由（カード透過に伴うコントラスト調整）。 */}
+        <p className="mt-3 text-xs leading-5 text-zinc-500">
           ※ この数字は測定値ではなく、気づきのきっかけです。
         </p>
       </div>
@@ -96,18 +118,27 @@ export default function ResultView({ result, onReset }: ResultViewProps) {
           </ul>
           <p className="mt-2 text-xs text-zinc-400">
             {MORE_SUPPORT_INFO.label}：
+            {/* wrap-anywhere（Tailwind標準ユーティリティ）：overflow-wrap: anywhereを指定する。
+                URLは単語区切りが無く長く続く文字列なので、これが無いとスマホ幅などで
+                カードからはみ出してレイアウトが崩れることがある。 */}
             <a
               href={MORE_SUPPORT_INFO.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-zinc-600"
+              className="wrap-anywhere underline hover:text-zinc-600"
             >
               {MORE_SUPPORT_INFO.url}
             </a>
           </p>
         </div>
       ) : (
-        <p className="mt-8 text-center text-sm italic text-zinc-400">
+        // font-mincho：世界観文言（「声」）としてしっぽり明朝を当てる（CLAUDE.md参照）。
+        // wrap-phrase：短い一文なので文節単位で折り返す。
+        // text-zinc-500：カード透過に伴うコントラスト調整（400のままだと薄すぎるため一段濃くした）。
+        // italicは使わない（司馬懿レビュー対応）：しっぽり明朝はイタリック体を持たず、
+        // ブラウザが機械的に傾けた「合成斜体」になって和文では不自然に見えるため、
+        // 強調は字間（tracking-wider）に委ねる。
+        <p className="font-mincho wrap-phrase mt-8 text-center text-sm tracking-wider text-zinc-500">
           この門もまた、幻である。
         </p>
       )}
